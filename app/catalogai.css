@@ -443,3 +443,6 @@ a { color: var(--bleu); }
   .menu { position: static; height: auto; }
   .grille-2, .grille-4 { grid-template-columns: 1fr; }
 }
+
+/* Un élément marqué « hidden » reste toujours caché */
+[hidden] { display: none !important; }

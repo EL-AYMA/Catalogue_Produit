@@ -43,7 +43,7 @@ function icone(nom) {
 const MENU = [
   { id: 'tableau-de-bord',   texte: 'Tableau de bord',   icone: 'accueil',      lien: null },
   { id: 'catalogue',         texte: 'Catalogue',         icone: 'catalogue',    lien: null },
-  { id: 'recherche',         texte: 'Recherche avancée', icone: 'recherche',    lien: null },
+  { id: 'recherche',         texte: 'Recherche avancée', icone: 'recherche',    lien: '/recherche' },
   { id: 'validation-ia',     texte: 'Validation IA',     icone: 'validation',   lien: '/validation' },
   { id: 'validation-metier', texte: 'Validation métier', icone: 'edition',      lien: '/validation' },
   { id: 'historique',        texte: 'Historique',        icone: 'horloge',      lien: null },
@@ -145,4 +145,37 @@ async function initPage(actif) {
   } catch (e) {
     /* api() a déjà renvoyé vers /connexion si besoin */
   }
+}
+
+/* ---------------- Journal : textes lisibles (fiche produit, historique) ---------------- */
+/* Qui a agi : « equipe:nadia » → « Équipe : nadia », agents IA → nom clair */
+function libelleActeur(acteur) {
+  const a = String(acteur || '');
+  if (a.startsWith('equipe:')) return 'Équipe : ' + a.slice(7);
+  if (/1|controle/i.test(a)) return 'IA 1 (contrôleur)';
+  if (/2|redac/i.test(a)) return 'IA 2 (rédacteur)';
+  return a || 'Système';
+}
+
+/* Quelle action : texte + statut du badge */
+function libelleAction(action) {
+  const a = String(action || '');
+  if (a.includes('anomalie')) return { texte: 'Anomalie détectée', statut: 'anomalie' };
+  if (a.includes('controle')) return { texte: 'Contrôle effectué', statut: 'ia' };
+  if (a.includes('accept') || a.includes('valid')) return { texte: 'Validé', statut: 'valide' };
+  if (a.includes('refus')) return { texte: 'Refusé', statut: 'refuse' };
+  if (a.includes('proposition')) return { texte: 'Proposition créée', statut: 'en_attente' };
+  if (a.includes('saisi')) return { texte: 'Saisie équipe', statut: 'valide' };
+  return { texte: a.replaceAll('_', ' ') || 'Action', statut: 'ia' };
+}
+
+/* Détail d'une ligne du journal, en une phrase courte */
+function detailJournal(ligne, sansChamp) {
+  const d = ligne.details || {};
+  const texte = d.probleme || d.message || d.raison || d.description || d.anomalie ||
+                (Array.isArray(d.problemes) && d.problemes.join(', ')) || '';
+  const champ = (!sansChamp && ligne.attribut) ? ligne.attribut.replaceAll('_', ' ') : '';
+  if (texte) return (champ ? champ + ' : ' : '') + texte;
+  if (ligne.valeur_apres) return (champ ? champ + ' : ' : '') + String(ligne.valeur_apres).slice(0, 120);
+  return champ;
 }
