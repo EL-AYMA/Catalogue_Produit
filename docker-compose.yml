@@ -1,0 +1,58 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - ollama-data:/root/.ollama
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+
+  api:
+    build: .
+    container_name: api
+    restart: unless-stopped
+    env_file: .env
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  agent1:
+    build: .
+    container_name: agent1-controleur
+    restart: unless-stopped
+    env_file: .env
+    command: celery -A app.celery_app worker -Q fiabilisation -n agent1@%h --concurrency=1 --loglevel=info
+    depends_on:
+      - redis
+      - ollama
+
+  agent2:
+    build: .
+    container_name: agent2-redacteur
+    restart: unless-stopped
+    env_file: .env
+    command: celery -A app.celery_app worker -Q enrichissement -n agent2@%h --concurrency=1 --loglevel=info
+    depends_on:
+      - redis
+      - ollama
+
+  beat:
+    build: .
+    container_name: reveil-beat
+    restart: unless-stopped
+    env_file: .env
+    command: celery -A app.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
+    depends_on:
+      - redis
+
+volumes:
+  ollama-data:

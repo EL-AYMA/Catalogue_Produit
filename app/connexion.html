@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Connexion – Validation du catalogue</title>
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#F5F7FA;color:#1E293B}
+  header{background:#1F4E85;color:#fff;padding:18px 32px}
+  header h1{margin:0;font-size:24px}
+  .boite{max-width:380px;margin:60px auto;background:#fff;border-radius:12px;padding:28px;border:1px solid #E2E8F0}
+  .boite h2{margin:0 0 18px;color:#1F4E85;font-size:20px}
+  label{display:block;margin:12px 0 4px;font-size:14px}
+  input{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #CBD5E1;border-radius:6px}
+  button{margin-top:20px;width:100%;padding:11px;border:none;border-radius:6px;background:#1F4E85;color:#fff;font-size:15px;cursor:pointer}
+  #erreur{color:#B91C1C;font-size:14px;margin-top:12px;min-height:18px}
+</style>
+</head>
+<body>
+<header><h1>Validation du catalogue produits</h1></header>
+<form class="boite" id="formulaire">
+  <h2>Connexion</h2>
+  <label for="identifiant">Identifiant</label>
+  <input id="identifiant" autocomplete="username" required>
+  <label for="mdp">Mot de passe</label>
+  <input id="mdp" type="password" autocomplete="current-password" required>
+  <button type="submit">Se connecter</button>
+  <div id="erreur"></div>
+</form>
+<script>
+document.getElementById('formulaire').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await fetch('/connexion', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({identifiant: document.getElementById('identifiant').value,
+                          mot_de_passe: document.getElementById('mdp').value})
+  });
+  if (r.ok) { location.href = '/validation'; }
+  else { document.getElementById('erreur').textContent = 'Identifiant ou mot de passe incorrect.'; }
+};
+</script>
+</body>
+</html>

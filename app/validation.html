@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Validation du catalogue</title>
+<style>
+  body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#F5F7FA;color:#1E293B}
+  header{background:#1F4E85;color:#fff;padding:18px 32px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h1{margin:0;font-size:24px}
+  header a{color:#fff;font-size:14px;margin-left:12px}
+  main{max-width:1000px;margin:24px auto;padding:0 16px}
+  .barre{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+  .onglet{padding:10px 18px;border:none;border-radius:8px;background:#E2E8F0;cursor:pointer;font-size:15px}
+  .onglet.actif{background:#1F4E85;color:#fff}
+  a.export{text-decoration:none;background:#FBEDF4;color:#B8326E}
+  input,textarea{font:inherit;padding:8px;border:1px solid #CBD5E1;border-radius:6px}
+  textarea{width:100%;min-height:90px;box-sizing:border-box}
+  .carte{background:#fff;border-radius:12px;padding:16px 20px;margin-bottom:14px;border:1px solid #E2E8F0}
+  .entete{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .badge{padding:3px 10px;border-radius:12px;font-size:13px}
+  .haute{background:#DCFCE7;color:#166534}.moyenne{background:#FEF3C7;color:#92400E}.basse{background:#FEE2E2;color:#991B1B}
+  .probleme{color:#B91C1C;font-size:14px;margin:4px 0}
+  .boutons{display:flex;gap:8px;margin-top:10px}
+  button.ok{background:#1F4E85;color:#fff}button.non{background:#fff;color:#B91C1C;border:1px solid #B91C1C}
+  button.lot{background:#E05C93;color:#fff}
+  .boutons button,button.lot,table button{padding:8px 14px;border-radius:6px;border:none;cursor:pointer;font-size:14px}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+  th,td{padding:10px;border-bottom:1px solid #E2E8F0;text-align:left;font-size:14px}
+  th{background:#EDF4FC;color:#1F4E85}
+  #message{position:fixed;bottom:20px;right:20px;background:#1E293B;color:#fff;padding:12px 18px;border-radius:8px;display:none}
+  .vide{color:#64748B;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Validation du catalogue produits</h1>
+  <div>Connecté : <strong id="utilisateur">…</strong><a href="/deconnexion">Se déconnecter</a></div>
+</header>
+<main>
+  <div class="barre">
+    <button class="onglet actif" id="o1" onclick="montrer(1)">Propositions des IA</button>
+    <button class="onglet" id="o2" onclick="montrer(2)">À compléter (prix, poids)</button>
+    <a class="onglet export" href="/export/catalogue.csv">⬇ Télécharger le catalogue</a>
+    <a class="onglet export" href="/export/catalogue.csv?complets=true">⬇ Fiches complètes uniquement</a>
+  </div>
+
+  <section id="s1">
+    <div class="barre">
+      <button class="lot" onclick="accepterLot()">Accepter toutes les propositions sûres (confiance ≥ 0,8, sans problème)</button>
+    </div>
+    <div id="propositions"></div>
+  </section>
+
+  <section id="s2" style="display:none">
+    <table>
+      <thead><tr><th>Produit</th><th>Problème signalé</th><th>Valeur</th><th></th></tr></thead>
+      <tbody id="completer"></tbody>
+    </table>
+  </section>
+</main>
+<div id="message"></div>
+
+<script>
+function alerte(t){
+  const m = document.getElementById('message');
+  m.textContent = t; m.style.display = 'block';
+  setTimeout(() => m.style.display = 'none', 3000);
+}
+function esc(t){ const d = document.createElement('div'); d.textContent = t ?? ''; return d.innerHTML; }
+function montrer(n){
+  document.getElementById('s1').style.display = n === 1 ? '' : 'none';
+  document.getElementById('s2').style.display = n === 2 ? '' : 'none';
+  document.getElementById('o1').classList.toggle('actif', n === 1);
+  document.getElementById('o2').classList.toggle('actif', n === 2);
+}
+async function lire(url){
+  const r = await fetch(url);
+  if (r.status === 401) { location.href = '/connexion'; throw new Error('Connexion requise'); }
+  return r.json();
+}
+async function appel(url, corps){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(corps)});
+  if (r.status === 401) { location.href = '/connexion'; throw new Error('Connexion requise'); }
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || 'Erreur'); }
+  return r.json();
+}
+
+async function chargerPropositions(){
+  const liste = await lire('/propositions');
+  const zone = document.getElementById('propositions');
+  if (!liste.length) { zone.innerHTML = '<p class="vide">Aucune proposition en attente.</p>'; return; }
+  zone.innerHTML = liste.map(p => {
+    const c = Number(p.confiance ?? 0);
+    const niveau = c >= 0.8 ? 'haute' : c >= 0.5 ? 'moyenne' : 'basse';
+    const langue = p.attribut === 'description_fr' ? 'Description française' : 'Description anglaise';
+    const pb = (p.problemes || []).map(x => `<div class="probleme">⚠ ${esc(x)}</div>`).join('');
+    return `<div class="carte" id="p${p.id}">
+      <div class="entete"><strong>${esc(p.nom)} <small>(${esc(p.sku)})</small></strong>
+        <span>${langue} · <span class="badge ${niveau}">confiance ${c.toFixed(2)}</span></span></div>
+      ${pb}
+      <textarea id="t${p.id}">${esc(p.valeur_proposee)}</textarea>
+      <div class="boutons">
+        <button class="ok" onclick="accepter(${p.id})">Accepter</button>
+        <button class="non" onclick="refuser(${p.id})">Refuser</button>
+      </div></div>`;
+  }).join('');
+}
+async function accepter(id){
+  try {
+    const r = await appel(`/propositions/${id}/accepter`, {texte: document.getElementById('t'+id).value});
+    document.getElementById('p'+id).remove();
+    alerte(r.resultat === 'proposition_corrigee' ? 'Acceptée avec vos corrections' : 'Proposition acceptée');
+  } catch(e) { alerte(e.message); }
+}
+async function refuser(id){
+  try { await appel(`/propositions/${id}/refuser`, {}); document.getElementById('p'+id).remove(); alerte('Proposition refusée'); }
+  catch(e) { alerte(e.message); }
+}
+async function accepterLot(){
+  try { const r = await appel('/propositions/accepter-lot', {seuil: 0.8}); alerte(r.acceptees + ' proposition(s) acceptée(s)'); chargerPropositions(); }
+  catch(e) { alerte(e.message); }
+}
+
+async function chargerACompleter(){
+  const liste = await lire('/a-completer');
+  const zone = document.getElementById('completer');
+  if (!liste.length) { zone.innerHTML = '<tr><td colspan="4" class="vide">Rien à compléter.</td></tr>'; return; }
+  zone.innerHTML = liste.map((x, i) => {
+    const unite = x.attribut === 'prix' ? '€' : 'g';
+    return `<tr id="l${i}" data-sku="${esc(x.sku)}" data-attribut="${esc(x.attribut)}">
+      <td>${esc(x.nom)} <small>(${esc(x.sku)})</small></td><td>${esc(x.probleme)}</td>
+      <td><input id="v${i}" type="number" min="0.01" step="0.01" style="width:110px"> ${unite}</td>
+      <td><button class="ok" onclick="saisir(${i})">Enregistrer</button></td></tr>`;
+  }).join('');
+}
+async function saisir(i){
+  const ligne = document.getElementById('l'+i);
+  const valeur = parseFloat(document.getElementById('v'+i).value);
+  if (!(valeur > 0)) { alerte('Saisissez une valeur positive.'); return; }
+  try {
+    await appel(`/produits/${encodeURIComponent(ligne.dataset.sku)}/saisie`, {attribut: ligne.dataset.attribut, valeur});
+    ligne.remove(); alerte('Valeur enregistrée');
+  } catch(e) { alerte(e.message); }
+}
+
+lire('/moi').then(u => {
+  document.getElementById('utilisateur').textContent = u.nom;
+  chargerPropositions();
+  chargerACompleter();
+});
+</script>
+</body>
+</html>
