@@ -61,6 +61,20 @@
         </select></div>
     </div>
 
+    <div class="carte mt">
+      <div class="ligne">
+        <strong>Traiter un lot du catalogue</strong>
+        <div class="champ"><select id="taille-lot" aria-label="Nombre de fiches">
+          <option value="10">10 fiches</option>
+          <option value="20">20 fiches</option>
+          <option value="50">50 fiches</option>
+        </select></div>
+        <button class="bouton bouton-rose" id="lot-ia1" type="button">Contrôler (IA 1)</button>
+        <button class="bouton bouton-principal" id="lot-ia2" type="button">Rédiger les descriptions (IA 2)</button>
+      </div>
+      <p class="doux" id="message-lot" style="margin: 10px 0 0"></p>
+    </div>
+
     <h2 class="titre-resultats" id="titre-resultats">Résultats</h2>
     <div class="resultats" id="resultats"></div>
     <div class="ligne mt" style="justify-content: center">
@@ -137,6 +151,29 @@
   ['categorie', 'famille', 'statut', 'traitement'].forEach(id =>
     document.getElementById(id).addEventListener('change', () => rechercher(false)));
   document.getElementById('plus').addEventListener('click', () => rechercher(true));
+
+  /* Lots : l'IA 1 prend les fiches jamais contrôlées (ou modifiées depuis),
+     l'IA 2 rédige pour les fiches où l'IA 1 a trouvé une description manquante. */
+  async function lancerLot(url, libelle, minutesParFiche) {
+    const n = Number(document.getElementById('taille-lot').value);
+    const message = document.getElementById('message-lot');
+    const boutons = document.querySelectorAll('#lot-ia1, #lot-ia2');
+    boutons.forEach(b => b.disabled = true);
+    try {
+      await api(url + '?limite=' + n, { method: 'POST' });
+      const duree = Math.max(1, Math.round(n * minutesParFiche));
+      message.textContent = libelle + ' : lot de ' + n + ' fiches envoyé. Durée estimée : environ ' + duree +
+        ' min. Les résultats apparaissent au fur et à mesure (utilisez le filtre Traitement IA pour suivre).';
+    } catch (e) {
+      message.textContent = 'Erreur : ' + e.message;
+    } finally {
+      setTimeout(() => boutons.forEach(b => b.disabled = false), 5000);
+    }
+  }
+  document.getElementById('lot-ia1').addEventListener('click', () =>
+    lancerLot('/agents/controle-lot', 'Contrôle IA 1', 0.1));
+  document.getElementById('lot-ia2').addEventListener('click', () =>
+    lancerLot('/agents/redaction-lot', 'Rédaction IA 2', 1.5));
 
   chargerFiltres().then(() => rechercher(false));
 </script>
