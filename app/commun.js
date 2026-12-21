@@ -45,7 +45,7 @@ const MENU = [
   { id: 'catalogue',         texte: 'Catalogue',         icone: 'catalogue',    lien: null },
   { id: 'recherche',         texte: 'Recherche avancée', icone: 'recherche',    lien: '/recherche' },
   { id: 'validation-ia',     texte: 'Validation IA',     icone: 'validation',   lien: '/validation' },
-  { id: 'validation-metier', texte: 'Validation métier', icone: 'edition',      lien: '/validation' },
+  { id: 'validation-metier', texte: 'Validation métier', icone: 'edition',      lien: '/validation?vue=metier' },
   { id: 'historique',        texte: 'Historique',        icone: 'horloge',      lien: '/historique' },
   { id: 'rapports',          texte: 'Rapports',          icone: 'rapport',      lien: null },
   { id: 'utilisateurs',      texte: 'Utilisateurs',      icone: 'utilisateurs', lien: null },
