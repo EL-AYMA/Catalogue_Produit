@@ -2,7 +2,7 @@
 
 Ce fichier est séparé de main.py pour que le travail sur les maquettes
 ne modifie pas les routes existantes (validation, agents, Power BI).
-Les données des pages (adresses /api/...) seront ajoutées ici, page par page.
+Les pages et leurs données (adresses /api/...) seront ajoutées ici, page par page.
 """
 from pathlib import Path
 
@@ -29,10 +29,3 @@ def style_commun():
 @router.get("/static/commun.js", include_in_schema=False)
 def script_commun():
     return FileResponse(DOSSIER / "commun.js", media_type="application/javascript")
-
-
-# ---------------- Pages ----------------
-@router.get("/charte", response_class=HTMLResponse, include_in_schema=False)
-def page_charte(request: Request):
-    """Guide des composants : montre tous les éléments communs aux couleurs de la charte."""
-    return page_protegee(request, "charte.html")
