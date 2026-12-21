@@ -365,7 +365,7 @@ a { color: var(--bleu); }
 .frise li {
   position: relative;
   display: grid;
-  grid-template-columns: 110px 220px 140px 1fr;
+  grid-template-columns: 110px 220px 170px 1fr;
   gap: 16px;
   align-items: center;
   padding: 14px 0 14px 32px;

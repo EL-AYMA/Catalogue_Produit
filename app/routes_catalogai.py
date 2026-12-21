@@ -207,3 +207,63 @@ def fiche_produit(sku: str, u: dict = Depends(utilisateur_connecte)):
         "propositions": propositions,
         "historique": historique,
     }
+
+
+# ---------------- Page Historique & traçabilité ----------------
+@router.get("/historique", response_class=HTMLResponse, include_in_schema=False)
+def page_historique(request: Request):
+    return page_protegee(request, "historique.html")
+
+
+# Filtres « Action » et « Qui » traduits en conditions SQL (valeurs fixes, pas de saisie libre)
+FILTRES_ACTION = {
+    "anomalie": "j.action ILIKE '%%anomalie%%'",
+    "controle": "j.action ILIKE '%%controle%%'",
+    "proposition": "j.action = 'proposition_creee'",
+    "valide": "(j.action ILIKE '%%accept%%' OR j.action ILIKE '%%valid%%')",
+    "refuse": "j.action ILIKE '%%refus%%'",
+    "saisie": "j.action ILIKE '%%saisi%%'",
+}
+FILTRES_ACTEUR = {
+    "ia1": "(j.acteur NOT LIKE 'equipe:%%' AND j.acteur ~* '1|controle')",
+    "ia2": "(j.acteur NOT LIKE 'equipe:%%' AND j.acteur ~* '2|redac')",
+    "equipe": "j.acteur LIKE 'equipe:%%'",
+}
+
+
+@router.get("/api/historique")
+def historique(debut: str = "", fin: str = "", produit: str = "", action: str = "", acteur: str = "",
+               limite: int = Query(50, ge=1, le=200), decalage: int = Query(0, ge=0),
+               u: dict = Depends(utilisateur_connecte)):
+    """Journal cumulatif (lecture seule), du plus récent au plus ancien, avec filtres."""
+    conditions, valeurs = [], {}
+    if debut:
+        conditions.append("j.horodatage >= %(debut)s::date")
+        valeurs["debut"] = debut
+    if fin:
+        conditions.append("j.horodatage < %(fin)s::date + 1")
+        valeurs["fin"] = fin
+    if produit.strip():
+        conditions.append("(j.produit_sku ILIKE %(produit)s OR p.nom ILIKE %(produit)s)")
+        valeurs["produit"] = f"%{produit.strip()}%"
+    if action in FILTRES_ACTION:
+        conditions.append(FILTRES_ACTION[action])
+    if acteur in FILTRES_ACTEUR:
+        conditions.append(FILTRES_ACTEUR[acteur])
+    ou = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+
+    sql = f"""
+        SELECT j.horodatage, j.acteur, j.produit_sku, p.nom, j.attribut, j.action,
+               j.valeur_avant, j.valeur_apres, j.details, count(*) OVER () AS total
+        FROM journal_cumulatif j LEFT JOIN produits p ON p.sku = j.produit_sku
+        {ou}
+        ORDER BY j.horodatage DESC, j.id DESC
+        LIMIT %(limite)s OFFSET %(decalage)s
+    """
+    valeurs.update(limite=limite, decalage=decalage)
+    with connexion() as conn:
+        lignes = conn.execute(sql, valeurs).fetchall()
+    total = lignes[0]["total"] if lignes else 0
+    for ligne in lignes:
+        del ligne["total"]
+    return {"total": total, "evenements": lignes}
