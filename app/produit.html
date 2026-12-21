@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiche produit – CatalogAI</title>
+  <link rel="stylesheet" href="/static/catalogai.css">
+  <style>
+    /* Mise en page propre à cette page (les couleurs viennent de catalogai.css) */
+    .haut { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+    .identite { display: grid; grid-template-columns: 220px 1fr; gap: 22px; align-items: start; }
+    .identite h2 { font-size: 22px; margin-bottom: 10px; }
+    .identite .tableau td { padding: 6px 0; border: none; }
+    .identite .tableau td:first-child { color: var(--texte-doux); width: 120px; }
+    .bas { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 18px; }
+    .liste-ia { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .liste-ia li { padding: 10px 12px; background: var(--bleu-clair); border-radius: 10px; font-size: 14px; }
+    .actions { display: grid; gap: 10px; }
+    .actions .bouton { width: 100%; }
+    .texte-long { white-space: pre-line; line-height: 1.6; }
+    #message-action { font-size: 14px; }
+    .fil-ariane a { display: inline-flex; align-items: center; gap: 6px; }
+    .fil-ariane svg { width: 16px; height: 16px; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <aside id="menu"></aside>
+
+  <main class="contenu">
+    <div class="ligne">
+      <nav class="fil-ariane"><a href="/recherche" data-icone-avant="retour"> Recherche avancée</a> / Fiche produit</nav>
+      <span class="espace"></span>
+      <span class="doux" id="maj"></span>
+    </div>
+
+    <div class="entete">
+      <h1>Fiche produit</h1>
+      <div class="trait"></div>
+      <p>Consultez les informations détaillées d'un produit et le travail des IA</p>
+    </div>
+
+    <div id="fiche"><div class="message-etat">Chargement de la fiche…</div></div>
+  </main>
+</div>
+
+<script src="/static/commun.js"></script>
+<script>
+  initPage('recherche');
+  document.querySelectorAll('[data-icone-avant]').forEach(el =>
+    el.insertAdjacentHTML('afterbegin', icone(el.dataset.iconeAvant)));
+
+  const SKU = new URLSearchParams(location.search).get('sku');
+  let donnees = null;
+  let ongletActif = 'caracteristiques';
+
+  function lisible(code) {
+    const texte = String(code || '').replace(/^master_/, '').replaceAll('_', ' ').trim();
+    return texte ? texte[0].toUpperCase() + texte.slice(1) : '—';
+  }
+  const ou = (v, defaut) => (v === null || v === undefined || v === '') ? (defaut || 'Non renseigné') : v;
+  const prix = v => v === null || v === undefined ? 'Non renseigné' : Number(v).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  const poids = v => v === null || v === undefined ? 'Non renseigné' : (v >= 1000 ? (v / 1000).toLocaleString('fr-FR') + ' kg' : v + ' g');
+
+  function indicateur(icon, couleur, libelle, valeur, rouge) {
+    return '<div class="carte indicateur"><div class="icone ' + couleur + '">' + icone(icon) + '</div>' +
+           '<div class="libelle">' + libelle + '</div>' +
+           '<div class="valeur' + (rouge ? ' rouge' : '') + '">' + valeur + '</div></div>';
+  }
+
+  function contenuOnglet() {
+    const p = donnees.produit;
+    if (ongletActif === 'caracteristiques') {
+      if (!donnees.caracteristiques.length) return '<div class="message-etat">Aucune caractéristique renseignée pour ce produit.</div>';
+      return '<table class="tableau tableau-cle">' + donnees.caracteristiques.map(c =>
+        '<tr><td>' + esc(lisible(c.code)) + '</td><td>' + esc(c.valeur) + '</td></tr>').join('') + '</table>';
+    }
+    if (ongletActif === 'informations') {
+      return '<table class="tableau tableau-cle">' +
+        '<tr><td>Nom du produit</td><td>' + esc(ou(p.nom)) + '</td></tr>' +
+        '<tr><td>Prix</td><td>' + prix(p.prix) + '</td></tr>' +
+        '<tr><td>Poids</td><td>' + poids(p.poids_g) + '</td></tr>' +
+        '<tr><td>Description (FR)</td><td class="texte-long">' + esc(ou(p.description_fr)) + '</td></tr>' +
+        '<tr><td>Description (EN)</td><td class="texte-long">' + esc(ou(p.description_en)) + '</td></tr>' +
+        '</table>';
+    }
+    if (!donnees.historique.length) return '<div class="message-etat">Aucune modification enregistrée pour ce produit.</div>';
+    return '<ul class="frise">' + donnees.historique.map(h => {
+      const a = libelleAction(h.action);
+      return '<li><div class="quand">' + dateFr(h.horodatage) + '<small>' + heureFr(h.horodatage) + '</small></div>' +
+             '<div class="qui">' + esc(libelleActeur(h.acteur)) + '</div>' +
+             '<div>' + badge(a.statut, a.texte) + '</div>' +
+             '<div class="quoi">' + esc(detailJournal(h)) + '</div></li>';
+    }).join('') + '</ul>';
+  }
+
+  function afficher() {
+    const p = donnees.produit;
+    const enAttente = donnees.propositions.filter(x => x.statut === 'en_attente');
+    donnees.anomalies = donnees.anomalies.filter((a, i, t) => t.findIndex(b => b.attribut === a.attribut && detailJournal(b, true) === detailJournal(a, true)) === i);
+    const verifs = [
+      ['Description française', !!p.description_fr],
+      ['Description anglaise', !!p.description_en],
+      ['Poids', p.poids_g !== null],
+      ['Prix', p.prix !== null],
+    ];
+    const couleurAnneau = p.conformite === 100 ? 'var(--vert)' : (p.conformite >= 50 ? 'var(--rose)' : 'var(--rouge)');
+    document.getElementById('maj').textContent = 'Dernière mise à jour : ' + dateFr(p.maj_le) + ' ' + heureFr(p.maj_le);
+
+    const anomalies = donnees.anomalies.length
+      ? donnees.anomalies.map(a => '<li>' + badge('anomalie', lisible(a.attribut || 'fiche')) + ' ' + esc(detailJournal(a, true)) + '</li>').join('')
+      : '<li>' + (donnees.dernier_controle ? 'Aucune anomalie au dernier contrôle.' : 'Fiche pas encore contrôlée par l\'IA 1.') + '</li>';
+    const propositions = enAttente.length
+      ? enAttente.map(x => '<li>' + badge('en_attente') + ' ' + esc(lisible(x.attribut)) +
+          ' · confiance ' + Math.round((x.confiance || 0) * 100) + ' %</li>').join('')
+      : '<li>Aucune proposition en attente.</li>';
+
+    document.getElementById('fiche').innerHTML =
+      '<div class="haut">' +
+        '<div class="carte identite">' + imageVide('grande') +
+          '<div><h2>' + esc(ou(p.nom, 'Produit sans nom')) + '</h2>' + badge(p.statut) +
+          '<table class="tableau mt">' +
+            '<tr><td>Réf. SKU</td><td>' + esc(p.sku) + '</td></tr>' +
+            (p.ean ? '<tr><td>EAN</td><td>' + esc(p.ean) + '</td></tr>' : '') +
+            '<tr><td>Catégorie</td><td>' + esc(lisible(p.categorie)) + '</td></tr>' +
+            '<tr><td>Famille</td><td>' + esc(lisible(p.famille)) + '</td></tr>' +
+            '<tr><td>Fournisseur</td><td>' + esc(ou(p.fournisseur)) + '</td></tr>' +
+          '</table></div></div>' +
+        '<div class="grille grille-2">' +
+          indicateur('attente', 'rose', 'Propositions en attente', enAttente.length) +
+          indicateur('horloge', '', 'Dernière mise à jour', dateFr(p.maj_le)) +
+          indicateur('ok', 'vert', 'Taux de conformité', p.conformite + ' %') +
+          indicateur('alerte', 'rouge', 'Anomalies', donnees.anomalies.length, donnees.anomalies.length > 0) +
+        '</div>' +
+      '</div>' +
+
+      '<div class="carte mt">' +
+        '<div class="onglets">' +
+          [['caracteristiques', 'liste', 'Caractéristiques'], ['informations', 'info', 'Informations générales'],
+           ['historique', 'horloge', 'Historique des modifications']].map(([id, ic, t]) =>
+            '<button class="onglet' + (id === ongletActif ? ' actif' : '') + '" data-onglet="' + id + '">' + icone(ic) + t + '</button>').join('') +
+        '</div>' + contenuOnglet() +
+      '</div>' +
+
+      '<div class="bas mt">' +
+        '<div class="carte"><h2>' + icone('ok') + 'Conformité</h2>' +
+          '<div class="ligne" style="gap: 24px">' +
+            '<div class="anneau" style="--pct: ' + p.conformite + '; --couleur: ' + couleurAnneau + '"><span>' + p.conformite + ' %</span></div>' +
+            '<ul class="verifications">' + verifs.map(([t, ok]) =>
+              '<li class="' + (ok ? 'ok' : 'ko') + '">' + icone(ok ? 'ok' : 'refus') + t + '</li>').join('') + '</ul>' +
+          '</div></div>' +
+        '<div class="carte"><h2>' + icone('robot') + 'Travail des IA</h2>' +
+          '<p class="doux">Dernier contrôle IA 1 : ' + (donnees.dernier_controle ? dateFr(donnees.dernier_controle) + ' ' + heureFr(donnees.dernier_controle) : 'jamais') + '</p>' +
+          '<ul class="liste-ia">' + anomalies + propositions + '</ul></div>' +
+        '<div class="carte"><h2>' + icone('edition') + 'Actions rapides</h2>' +
+          '<div class="actions">' +
+            '<button class="bouton bouton-rose" id="lancer-ia1">' + icone('robot') + 'Lancer le contrôle (IA 1)</button>' +
+            '<button class="bouton bouton-principal" id="lancer-ia2">' + icone('edition') + 'Proposer une description (IA 2)</button>' +
+            '<a class="bouton bouton-secondaire" href="/validation">' + icone('validation') + 'Valider les propositions</a>' +
+            '<div class="doux" id="message-action"></div>' +
+          '</div></div>' +
+      '</div>';
+
+    document.querySelectorAll('[data-onglet]').forEach(b => b.addEventListener('click', () => {
+      ongletActif = b.dataset.onglet;
+      afficher();
+    }));
+    document.getElementById('lancer-ia1').addEventListener('click', () =>
+      lancer('/agents/controle/' + encodeURIComponent(SKU), 'Contrôle de l\'IA 1 en cours…'));
+    document.getElementById('lancer-ia2').addEventListener('click', () =>
+      lancer('/agents/redaction/' + encodeURIComponent(SKU) + '?attribut=description_fr',
+             'Rédaction de l\'IA 2 en cours (1 à 2 minutes)…'));
+  }
+
+  /* Lance un agent IA, attend la fin de sa tâche, puis recharge la fiche */
+  async function lancer(url, attente) {
+    const message = document.getElementById('message-action');
+    document.querySelectorAll('#lancer-ia1, #lancer-ia2').forEach(b => b.disabled = true);
+    message.textContent = attente;
+    try {
+      const tache = await api(url, { method: 'POST' });
+      for (let i = 0; i < 120; i++) {
+        await new Promise(r => setTimeout(r, 3000));
+        const etat = await api('/taches/' + tache.tache_id);
+        if (etat.etat === 'SUCCESS') { await charger(); return; }
+        if (etat.etat === 'FAILURE') throw new Error('la tâche a échoué');
+      }
+      message.textContent = 'La tâche continue en arrière-plan. Rechargez la page dans quelques minutes.';
+    } catch (e) {
+      message.textContent = 'Erreur : ' + e.message;
+      document.querySelectorAll('#lancer-ia1, #lancer-ia2').forEach(b => b.disabled = false);
+    }
+  }
+
+  async function charger() {
+    if (!SKU) {
+      document.getElementById('fiche').innerHTML =
+        '<div class="carte message-etat">Aucun produit choisi. Passez par la <a href="/recherche">Recherche avancée</a>.</div>';
+      return;
+    }
+    try {
+      donnees = await api('/api/produits/' + encodeURIComponent(SKU));
+      afficher();
+    } catch (e) {
+      document.getElementById('fiche').innerHTML =
+        '<div class="carte message-etat erreur">' + esc(e.message) + '</div>';
+    }
+  }
+
+  charger();
+</script>
+</body>
+</html>
