@@ -426,3 +426,8 @@ def powerbi_activite():
             ORDER BY 1, 2, 3
             """
         ).fetchall()
+
+
+# ---------------- Pages CatalogAI (maquettes) ----------------
+from app.routes_catalogai import router as router_catalogai
+app.include_router(router_catalogai)

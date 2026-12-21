@@ -1,0 +1,445 @@
+/* =====================================================================
+   CatalogAI – feuille de style commune à toutes les pages
+   Référence : docs/charte-graphique.md
+   Règle : ne jamais écrire une couleur en dur dans une page,
+   toujours utiliser les variables ci-dessous.
+   ===================================================================== */
+
+:root {
+  /* Couleurs de la charte */
+  --bleu: #1D4D84;          /* Bleu principal */
+  --rose: #DD5B91;          /* Rose accent */
+  --bleu-clair: #EEF5FB;    /* Bleu clair */
+  --rose-clair: #FBEFF5;    /* Rose clair */
+  --blanc: #FFFFFF;         /* Blanc */
+
+  /* Nuances dérivées (survol, textes, bordures) */
+  --bleu-fonce: #163C67;
+  --texte: #1F2A3A;
+  --texte-doux: #5B6B80;
+  --bordure: #D8E3EF;
+
+  /* Couleurs des statuts (badges) */
+  --vert: #1E7A4C;   --vert-fond: #E6F4EC;
+  --rouge: #C0392B;  --rouge-fond: #FDECEA;
+  --gris: #6B7280;   --gris-fond: #F1F3F6;
+
+  /* Typographie de la charte (Segoe UI si Aptos n'est pas installée) */
+  --police-titre: "Aptos Display", "Aptos", "Segoe UI", Arial, sans-serif;
+  --police-texte: "Aptos", "Segoe UI", Arial, sans-serif;
+
+  --rayon: 14px;
+  --ombre: 0 2px 10px rgba(29, 77, 132, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--police-texte);
+  font-size: 15px;
+  color: var(--texte);
+  background: var(--bleu-clair);
+}
+
+h1, h2, h3 { font-family: var(--police-titre); color: var(--bleu); margin: 0; }
+a { color: var(--bleu); }
+
+/* ---------------- Mise en page : menu à gauche + contenu ---------------- */
+.page {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  min-height: 100vh;
+}
+
+.contenu {
+  padding: 28px 36px 40px;
+  min-width: 0;
+}
+
+/* ---------------- Barre latérale ---------------- */
+.menu {
+  background: var(--bleu);
+  color: var(--blanc);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 22px;
+  color: var(--blanc);
+  text-decoration: none;
+  font-family: var(--police-titre);
+  font-size: 22px;
+  font-weight: 700;
+}
+.logo svg { width: 32px; height: 32px; }
+
+.menu nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+
+.menu-lien {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--blanc);
+  text-decoration: none;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.menu-lien svg { width: 20px; height: 20px; flex-shrink: 0; }
+.menu-lien:hover { background: rgba(255, 255, 255, 0.10); }
+.menu-lien.actif { background: var(--rose); font-weight: 600; }
+.menu-lien.desactive { opacity: 0.45; cursor: not-allowed; }
+.menu-lien.desactive:hover { background: none; }
+
+.utilisateur {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+.avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--rose-clair);
+  color: var(--bleu);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.utilisateur .nom { font-weight: 600; font-size: 14px; }
+.utilisateur .role { font-size: 12px; opacity: 0.8; }
+.utilisateur a { color: var(--blanc); font-size: 12px; opacity: 0.8; }
+
+/* ---------------- En-tête de page ---------------- */
+.fil-ariane {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texte-doux);
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.fil-ariane a { color: var(--texte-doux); text-decoration: none; }
+.fil-ariane a:hover { color: var(--bleu); }
+
+.entete { margin-bottom: 26px; }
+.entete h1 { font-size: 30px; display: flex; align-items: center; gap: 12px; }
+.entete h1::after {            /* signature : deux petits carrés roses */
+  content: "";
+  width: 22px; height: 8px;
+  background:
+    linear-gradient(var(--rose), var(--rose)) left / 8px 8px no-repeat,
+    linear-gradient(var(--rose), var(--rose)) right / 8px 8px no-repeat;
+}
+.entete .trait {               /* signature : trait rose sous le titre */
+  width: 64px; height: 4px;
+  background: var(--rose);
+  border-radius: 2px;
+  margin: 10px 0 8px;
+}
+.entete p { margin: 0; color: var(--texte-doux); font-size: 16px; }
+
+/* ---------------- Cartes ---------------- */
+.carte {
+  background: var(--blanc);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  padding: 20px 22px;
+}
+.carte h2 {
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.carte h2 svg { width: 22px; height: 22px; color: var(--rose); }
+
+.carte-rose { background: var(--rose-clair); border-color: #F3D3E2; }
+
+.grille { display: grid; gap: 18px; }
+.grille-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grille-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grille-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* ---------------- Indicateurs (cartes chiffrées) ---------------- */
+.indicateur { display: flex; flex-direction: column; gap: 6px; }
+.indicateur .icone {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: var(--bleu-clair);
+  color: var(--bleu);
+  display: flex; align-items: center; justify-content: center;
+}
+.indicateur .icone svg { width: 22px; height: 22px; }
+.indicateur .icone.rose { background: var(--rose-clair); color: var(--rose); }
+.indicateur .icone.vert { background: var(--vert-fond); color: var(--vert); }
+.indicateur .icone.rouge { background: var(--rouge-fond); color: var(--rouge); }
+.indicateur .valeur {
+  font-family: var(--police-titre);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--bleu);
+}
+.indicateur .valeur.rouge { color: var(--rouge); }
+.indicateur .libelle { color: var(--texte-doux); font-size: 14px; }
+
+/* ---------------- Badges de statut ---------------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge svg { width: 15px; height: 15px; }
+.badge-valide   { background: var(--vert-fond);   color: var(--vert); }
+.badge-attente  { background: var(--bleu-clair);  color: var(--bleu); border: 1px solid var(--bordure); }
+.badge-anomalie { background: var(--rouge-fond);  color: var(--rouge); }
+.badge-refuse   { background: var(--gris-fond);   color: var(--gris); }
+.badge-ia       { background: var(--rose-clair);  color: var(--rose); }
+
+/* ---------------- Boutons ---------------- */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+.bouton svg { width: 18px; height: 18px; }
+.bouton:disabled { opacity: 0.5; cursor: not-allowed; }
+.bouton-principal { background: var(--bleu); color: var(--blanc); }
+.bouton-principal:hover:not(:disabled) { background: var(--bleu-fonce); }
+.bouton-rose { background: var(--rose); color: var(--blanc); }
+.bouton-rose:hover:not(:disabled) { filter: brightness(0.93); }
+.bouton-secondaire { background: var(--blanc); color: var(--bleu); border-color: var(--bleu); }
+.bouton-secondaire:hover:not(:disabled) { background: var(--bleu-clair); }
+.bouton-rond {
+  width: 42px; height: 42px; padding: 0;
+  border-radius: 50%;
+  background: var(--bleu-clair);
+  color: var(--bleu);
+}
+.bouton-rond:hover { background: var(--rose-clair); color: var(--rose); }
+
+/* ---------------- Champs de formulaire ---------------- */
+.champ { display: flex; flex-direction: column; gap: 6px; }
+.champ label { font-weight: 600; color: var(--bleu); font-size: 14.5px; }
+.champ input, .champ select {
+  font-family: inherit;
+  font-size: 15px;
+  padding: 11px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--blanc);
+  color: var(--texte);
+}
+.champ input:focus, .champ select:focus {
+  outline: 2px solid var(--rose);
+  outline-offset: 1px;
+}
+
+.recherche {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  padding: 0 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--blanc);
+}
+.recherche svg { width: 20px; height: 20px; color: var(--texte-doux); }
+.recherche input {
+  flex: 1;
+  border: none;
+  font-family: inherit;
+  font-size: 15px;
+  padding: 13px 0;
+  background: transparent;
+}
+.recherche input:focus { outline: none; }
+.recherche:focus-within { outline: 2px solid var(--rose); outline-offset: 1px; }
+
+/* ---------------- Onglets ---------------- */
+.onglets {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: var(--blanc);
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.onglet {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.onglet svg { width: 17px; height: 17px; }
+.onglet:hover { background: var(--bleu-clair); }
+.onglet.actif { background: var(--bleu); color: var(--blanc); }
+
+/* ---------------- Tableaux ---------------- */
+.tableau { width: 100%; border-collapse: collapse; }
+.tableau th, .tableau td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bordure);
+  vertical-align: top;
+}
+.tableau th { color: var(--texte-doux); font-size: 13px; font-weight: 600; }
+.tableau tr:last-child td { border-bottom: none; }
+.tableau-cle td:first-child { font-weight: 600; width: 40%; }
+
+/* ---------------- Anneau de conformité ---------------- */
+.anneau {
+  --pct: 0;
+  --couleur: var(--vert);
+  width: 150px; height: 150px;
+  border-radius: 50%;
+  background: conic-gradient(var(--couleur) calc(var(--pct) * 1%), var(--bleu-clair) 0);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.anneau span {
+  width: 116px; height: 116px;
+  border-radius: 50%;
+  background: var(--blanc);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--police-titre);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--bleu);
+}
+
+.verifications { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.verifications li { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.verifications svg { width: 20px; height: 20px; flex-shrink: 0; }
+.verifications .ok svg { color: var(--vert); }
+.verifications .ko svg { color: var(--rouge); }
+
+/* ---------------- Frise chronologique (historique) ---------------- */
+.frise { list-style: none; margin: 0; padding: 0; position: relative; }
+.frise::before {
+  content: "";
+  position: absolute;
+  left: 7px; top: 8px; bottom: 8px;
+  width: 2px;
+  background: var(--bordure);
+}
+.frise li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 110px 220px 140px 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 0 14px 32px;
+  border-bottom: 1px solid var(--bordure);
+}
+.frise li:last-child { border-bottom: none; }
+.frise li::before {
+  content: "";
+  position: absolute;
+  left: 2px; top: 50%;
+  width: 12px; height: 12px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--rose);
+  box-shadow: 0 0 0 4px var(--rose-clair);
+}
+.frise .quand { font-weight: 700; color: var(--bleu); }
+.frise .quand small { display: block; font-weight: 400; color: var(--texte-doux); }
+.frise .qui { font-weight: 600; }
+.frise .quoi { color: var(--texte-doux); font-size: 14px; }
+
+/* ---------------- Image absente ---------------- */
+.image-vide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bleu-clair);
+  border: 2px dashed var(--bordure);
+  border-radius: 12px;
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+.image-vide svg { width: 40%; max-width: 64px; height: auto; }
+.image-vide.grande { width: 100%; aspect-ratio: 4 / 3; }
+.image-vide.petite { width: 96px; height: 72px; flex-shrink: 0; }
+.image-vide.petite span { display: none; }
+
+/* ---------------- Bandeau d'information ---------------- */
+.bandeau {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  background: var(--rose-clair);
+  border: 1px solid #F3D3E2;
+  border-radius: 12px;
+  color: var(--bleu);
+}
+.bandeau svg { width: 26px; height: 26px; color: var(--rose); flex-shrink: 0; }
+
+/* ---------------- États : chargement, vide, erreur ---------------- */
+.message-etat {
+  padding: 30px;
+  text-align: center;
+  color: var(--texte-doux);
+}
+.message-etat.erreur { color: var(--rouge); }
+
+/* ---------------- Utilitaires ---------------- */
+.ligne { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.espace { flex: 1; }
+.doux { color: var(--texte-doux); }
+.mt { margin-top: 18px; }
+
+/* ---------------- Écrans plus petits ---------------- */
+@media (max-width: 1100px) {
+  .grille-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grille-3 { grid-template-columns: 1fr; }
+  .frise li { grid-template-columns: 100px 1fr; }
+}
+@media (max-width: 800px) {
+  .page { grid-template-columns: 1fr; }
+  .menu { position: static; height: auto; }
+  .grille-2, .grille-4 { grid-template-columns: 1fr; }
+}
