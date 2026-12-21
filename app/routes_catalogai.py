@@ -58,7 +58,10 @@ SQL_FICHES = """
           + CASE WHEN p.poids_g IS NOT NULL THEN 25 ELSE 0 END
           + CASE WHEN p.prix IS NOT NULL THEN 25 ELSE 0 END) AS conformite,
            EXISTS (SELECT 1 FROM propositions pr
-                   WHERE pr.sku = p.sku AND pr.statut = 'en_attente') AS proposition_en_attente
+                   WHERE pr.sku = p.sku AND pr.statut = 'en_attente') AS proposition_en_attente,
+           EXISTS (SELECT 1 FROM journal_cumulatif j
+                   WHERE j.produit_sku = p.sku AND j.action = 'controle_effectue') AS deja_controle,
+           EXISTS (SELECT 1 FROM propositions pr2 WHERE pr2.sku = p.sku) AS a_proposition
     FROM produits p
 """
 
@@ -67,6 +70,15 @@ SQL_STATUT = """
          WHEN conformite = 100 THEN 'valide'
          ELSE 'anomalie' END
 """
+
+
+# Filtre « Traitement IA » : où en est chaque fiche dans le travail des IA
+FILTRES_TRAITEMENT = {
+    "jamais_controle": "NOT deja_controle",
+    "sans_proposition": "deja_controle AND NOT a_proposition",
+    "proposition_en_attente": "proposition_en_attente",
+    "complet": "conformite = 100",
+}
 
 
 # ---------------- Page Recherche avancée ----------------
@@ -91,6 +103,7 @@ def filtres(u: dict = Depends(utilisateur_connecte)):
 
 @router.get("/api/produits")
 def rechercher(q: str = "", categorie: str = "", famille: str = "", statut: str = "",
+               traitement: str = "",
                limite: int = Query(50, ge=1, le=200), decalage: int = Query(0, ge=0),
                u: dict = Depends(utilisateur_connecte)):
     """Recherche par nom, SKU ou EAN, avec filtres. Renvoie le total et une page de résultats."""
@@ -107,6 +120,8 @@ def rechercher(q: str = "", categorie: str = "", famille: str = "", statut: str 
     if statut:
         conditions.append(f"({SQL_STATUT}) = %(statut)s")
         valeurs["statut"] = statut
+    if traitement in FILTRES_TRAITEMENT:
+        conditions.append(FILTRES_TRAITEMENT[traitement])
     ou = ("WHERE " + " AND ".join(conditions)) if conditions else ""
 
     sql = f"""
@@ -197,7 +212,8 @@ def fiche_produit(sku: str, u: dict = Depends(utilisateur_connecte)):
         if valeur is not None:
             caracteristiques.append({"code": code, "valeur": valeur})
     produit["fournisseur"] = valeur_akeneo(attributs.get("supplier"))
-    del produit["proposition_en_attente"]
+    for cle in ("proposition_en_attente", "deja_controle", "a_proposition"):
+        del produit[cle]
 
     return {
         "produit": produit,
