@@ -39,7 +39,7 @@
       <button class="bouton bouton-principal" type="submit"><span data-icone="recherche"></span>Rechercher</button>
     </form>
 
-    <div class="grille grille-3 mt">
+    <div class="grille grille-4 mt">
       <div class="champ"><label for="categorie">Catégorie</label>
         <select id="categorie"><option value="">Toutes</option></select></div>
       <div class="champ"><label for="famille">Famille</label>
@@ -50,6 +50,14 @@
           <option value="valide">Validé</option>
           <option value="en_attente">En attente</option>
           <option value="anomalie">Anomalie</option>
+        </select></div>
+      <div class="champ"><label for="traitement">Traitement IA</label>
+        <select id="traitement">
+          <option value="">Tous</option>
+          <option value="jamais_controle">Jamais contrôlé</option>
+          <option value="sans_proposition">Contrôlé, sans proposition</option>
+          <option value="proposition_en_attente">Proposition en attente</option>
+          <option value="complet">Fiche complète</option>
         </select></div>
     </div>
 
@@ -106,6 +114,7 @@
       categorie: document.getElementById('categorie').value,
       famille: document.getElementById('famille').value,
       statut: document.getElementById('statut').value,
+      traitement: document.getElementById('traitement').value,
       limite: PAR_PAGE,
       decalage: decalage,
     });
@@ -125,7 +134,7 @@
   }
 
   document.getElementById('formulaire').addEventListener('submit', ev => { ev.preventDefault(); rechercher(false); });
-  ['categorie', 'famille', 'statut'].forEach(id =>
+  ['categorie', 'famille', 'statut', 'traitement'].forEach(id =>
     document.getElementById(id).addEventListener('change', () => rechercher(false)));
   document.getElementById('plus').addEventListener('click', () => rechercher(true));
 
