@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Historique & traçabilité – CatalogAI</title>
+  <link rel="stylesheet" href="/static/catalogai.css">
+  <style>
+    /* Mise en page propre à cette page (les couleurs viennent de catalogai.css) */
+    .filtres { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 18px; }
+    .periode { display: flex; gap: 8px; }
+    .periode input { flex: 1; min-width: 0; }
+    .frise .produit-lien { display: block; font-size: 13px; font-weight: 400; color: var(--texte-doux); }
+    .frise .produit-lien:hover { color: var(--rose); }
+    .total { margin: 0 0 10px; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <aside id="menu"></aside>
+
+  <main class="contenu">
+    <div class="entete">
+      <h1>Historique &amp; traçabilité</h1>
+      <div class="trait"></div>
+    </div>
+
+    <div class="filtres">
+      <div class="champ"><label>Période</label>
+        <div class="periode">
+          <input type="date" id="debut" aria-label="Du">
+          <input type="date" id="fin" aria-label="Au">
+        </div></div>
+      <div class="champ"><label for="produit">Produit</label>
+        <input id="produit" type="search" placeholder="Nom ou SKU"></div>
+      <div class="champ"><label for="action">Action</label>
+        <select id="action">
+          <option value="">Toutes</option>
+          <option value="anomalie">Anomalie détectée</option>
+          <option value="controle">Contrôle effectué</option>
+          <option value="proposition">Proposition créée</option>
+          <option value="valide">Validé</option>
+          <option value="refuse">Refusé</option>
+          <option value="saisie">Saisie équipe</option>
+        </select></div>
+    </div>
+
+    <div class="carte mt">
+      <div class="onglets" id="onglets">
+        <button class="onglet actif" data-acteur="">Tous</button>
+        <button class="onglet" data-acteur="ia1">IA 1 (contrôleur)</button>
+        <button class="onglet" data-acteur="ia2">IA 2 (rédacteur)</button>
+        <button class="onglet" data-acteur="equipe">Équipe catalogue</button>
+      </div>
+      <p class="doux total" id="total"></p>
+      <ul class="frise" id="frise"></ul>
+      <div class="ligne mt" style="justify-content: center">
+        <button class="bouton bouton-secondaire" id="plus" hidden>Afficher plus d'événements</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/static/commun.js"></script>
+<script>
+  initPage('historique');
+  document.querySelectorAll('[data-icone]').forEach(el => el.innerHTML = icone(el.dataset.icone));
+
+  const PAR_PAGE = 50;
+  let decalage = 0;
+  let acteur = '';
+
+  /* Le filtre Produit peut venir de l'adresse : /historique?produit=13710067 */
+  const depuisAdresse = new URLSearchParams(location.search).get('produit');
+  if (depuisAdresse) document.getElementById('produit').value = depuisAdresse;
+
+  function ligneFrise(e) {
+    const a = libelleAction(e.action);
+    const produit = e.produit_sku
+      ? '<a class="produit-lien" href="/produit?sku=' + encodeURIComponent(e.produit_sku) + '">' +
+        esc(e.nom || e.produit_sku) + '</a>'
+      : '';
+    return '<li><div class="quand">' + dateFr(e.horodatage) + '<small>' + heureFr(e.horodatage) + '</small></div>' +
+           '<div class="qui">' + esc(libelleActeur(e.acteur)) + produit + '</div>' +
+           '<div>' + badge(a.statut, a.texte) + '</div>' +
+           '<div class="quoi">' + esc(detailJournal(e) || '—') + '</div></li>';
+  }
+
+  async function charger(ajouter) {
+    if (!ajouter) decalage = 0;
+    const params = new URLSearchParams({
+      debut: document.getElementById('debut').value,
+      fin: document.getElementById('fin').value,
+      produit: document.getElementById('produit').value,
+      action: document.getElementById('action').value,
+      acteur: acteur,
+      limite: PAR_PAGE,
+      decalage: decalage,
+    });
+    const frise = document.getElementById('frise');
+    if (!ajouter) frise.innerHTML = '<li class="message-etat" style="display:block">Chargement…</li>';
+    try {
+      const r = await api('/api/historique?' + params);
+      document.getElementById('total').textContent = r.total + ' événement(s)';
+      const html = r.evenements.map(ligneFrise).join('');
+      if (ajouter) frise.insertAdjacentHTML('beforeend', html);
+      else frise.innerHTML = html || '<li class="message-etat" style="display:block">Aucun événement pour ces filtres.</li>';
+      decalage += r.evenements.length;
+      document.getElementById('plus').hidden = decalage >= r.total;
+    } catch (e) {
+      frise.innerHTML = '<li class="message-etat erreur" style="display:block">Erreur : ' + esc(e.message) + '</li>';
+    }
+  }
+
+  document.querySelectorAll('[data-acteur]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-acteur]').forEach(x => x.classList.remove('actif'));
+    b.classList.add('actif');
+    acteur = b.dataset.acteur;
+    charger(false);
+  }));
+  ['debut', 'fin', 'action'].forEach(id =>
+    document.getElementById(id).addEventListener('change', () => charger(false)));
+  let minuterie;
+  document.getElementById('produit').addEventListener('input', () => {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(() => charger(false), 400);
+  });
+  document.getElementById('plus').addEventListener('click', () => charger(true));
+
+  charger(false);
+</script>
+</body>
+</html>
