@@ -154,6 +154,7 @@ async function initPage(actif) {
 function libelleActeur(acteur) {
   const a = String(acteur || '');
   if (a.startsWith('equipe:')) return 'Équipe : ' + a.slice(7);
+  if (a.startsWith('reprise')) return 'Reprise Akeneo';
   if (/1|controle/i.test(a)) return 'IA 1 (contrôleur)';
   if (/2|redac/i.test(a)) return 'IA 2 (rédacteur)';
   return a || 'Système';
@@ -162,6 +163,7 @@ function libelleActeur(acteur) {
 /* Quelle action : texte + statut du badge */
 function libelleAction(action) {
   const a = String(action || '');
+  if (a.includes('reprise')) return { texte: 'Reprise depuis Akeneo', statut: 'valide' };
   if (a.includes('anomalie')) return { texte: 'Anomalie détectée', statut: 'anomalie' };
   if (a.includes('controle')) return { texte: 'Contrôle effectué', statut: 'ia' };
   if (a.includes('accept') || a.includes('valid')) return { texte: 'Validé', statut: 'valide' };

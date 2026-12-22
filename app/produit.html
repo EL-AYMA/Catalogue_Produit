@@ -97,17 +97,23 @@
     const p = donnees.produit;
     const enAttente = donnees.propositions.filter(x => x.statut === 'en_attente');
     donnees.anomalies = donnees.anomalies.filter((a, i, t) => t.findIndex(b => b.attribut === a.attribut && detailJournal(b, true) === detailJournal(a, true)) === i);
+    const extrait = t => t ? esc(String(t).slice(0, 160)) + (String(t).length > 160 ? '…' : '') : '';
     const verifs = [
-      ['Description française', !!p.description_fr],
-      ['Description anglaise', !!p.description_en],
-      ['Poids', p.poids_g !== null],
-      ['Prix', p.prix !== null],
+      ['Description française', !!p.description_fr, extrait(p.description_fr)],
+      ['Description anglaise', !!p.description_en, extrait(p.description_en)],
+      ['Poids', p.poids_g !== null, p.poids_g !== null ? esc(poids(p.poids_g)) : ''],
+      ['Prix', p.prix !== null, p.prix !== null ? esc(prix(p.prix)) : ''],
     ];
+    const remplis = { description_fr: !!p.description_fr, description_en: !!p.description_en,
+                      poids_g: p.poids_g !== null, prix: p.prix !== null };
+    const estRegle = a => !!(a.details && a.details.source === 'regle');
+    donnees.anomalies = donnees.anomalies.filter(a => !(estRegle(a) && remplis[a.attribut]));
+    const vraies = donnees.anomalies.filter(a => !estRegle(a));
     const couleurAnneau = p.conformite === 100 ? 'var(--vert)' : (p.conformite >= 50 ? 'var(--rose)' : 'var(--rouge)');
     document.getElementById('maj').textContent = 'Dernière mise à jour : ' + dateFr(p.maj_le) + ' ' + heureFr(p.maj_le);
 
     const anomalies = donnees.anomalies.length
-      ? donnees.anomalies.map(a => '<li>' + badge('anomalie', lisible(a.attribut || 'fiche')) + ' ' + esc(detailJournal(a, true)) + '</li>').join('')
+      ? donnees.anomalies.map(a => '<li>' + (estRegle(a) ? badge('incomplet', 'Champ manquant') : badge('anomalie', lisible(a.attribut || 'fiche'))) + ' ' + esc(detailJournal(a, true)) + '</li>').join('')
       : '<li>' + (donnees.dernier_controle ? 'Aucune anomalie au dernier contrôle.' : 'Fiche pas encore contrôlée par l\'IA 1.') + '</li>';
     const propositions = enAttente.length
       ? enAttente.map(x => '<li>' + badge('en_attente') + ' ' + esc(lisible(x.attribut)) +
@@ -123,15 +129,22 @@
             (p.ean ? '<tr><td>EAN</td><td>' + esc(p.ean) + '</td></tr>' : '') +
             '<tr><td>Catégorie</td><td>' + esc(lisible(p.categorie)) + '</td></tr>' +
             '<tr><td>Famille</td><td>' + esc(lisible(p.famille)) + '</td></tr>' +
-            '<tr><td>Fournisseur</td><td>' + esc(ou(p.fournisseur)) + '</td></tr>' +
           '</table></div></div>' +
         '<div class="grille grille-2">' +
           indicateur('attente', 'rose', 'Propositions en attente', enAttente.length) +
           indicateur('horloge', '', 'Dernière mise à jour', dateFr(p.maj_le)) +
           indicateur('ok', 'vert', 'Taux de conformité', p.conformite + ' %') +
-          indicateur('alerte', 'rouge', 'Anomalies', donnees.anomalies.length, donnees.anomalies.length > 0) +
+          indicateur('alerte', 'rouge', 'Anomalies', vraies.length, vraies.length > 0) +
         '</div>' +
       '</div>' +
+
+      '<div class="carte mt"><h2>' + icone('liste') + 'Données de la fiche (4 champs clés)</h2>' +
+        '<table class="tableau preuves"><tr><th>Champ</th><th>Valeur dans la base</th><th>État</th></tr>' +
+        verifs.map(([t, ok, v]) => '<tr><td>' + t + '</td><td class="texte-long">' +
+          (ok ? v : '<span class="doux">— vide dans la base</span>') + '</td>' +
+          '<td class="verifications"><span class="' + (ok ? 'ok' : 'ko') + '">' + icone(ok ? 'ok' : 'refus') +
+          (ok ? 'Présent' : 'Manquant') + '</span></td></tr>').join('') +
+        '</table></div>' +
 
       '<div class="carte mt">' +
         '<div class="onglets">' +
