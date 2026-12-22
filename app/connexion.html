@@ -1,42 +1,69 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<title>Connexion – Validation du catalogue</title>
-<style>
-  body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#F5F7FA;color:#1E293B}
-  header{background:#1F4E85;color:#fff;padding:18px 32px}
-  header h1{margin:0;font-size:24px}
-  .boite{max-width:380px;margin:60px auto;background:#fff;border-radius:12px;padding:28px;border:1px solid #E2E8F0}
-  .boite h2{margin:0 0 18px;color:#1F4E85;font-size:20px}
-  label{display:block;margin:12px 0 4px;font-size:14px}
-  input{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #CBD5E1;border-radius:6px}
-  button{margin-top:20px;width:100%;padding:11px;border:none;border-radius:6px;background:#1F4E85;color:#fff;font-size:15px;cursor:pointer}
-  #erreur{color:#B91C1C;font-size:14px;margin-top:12px;min-height:18px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion – CatalogAI</title>
+  <link rel="stylesheet" href="/static/catalogai.css">
+  <style>
+    /* Page de connexion : pas de menu, une carte au centre (couleurs de catalogai.css) */
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .boite { width: 100%; max-width: 420px; padding: 20px; }
+    .marque {
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      font-family: var(--police-titre); font-size: 30px; font-weight: 700; color: var(--bleu);
+      margin-bottom: 24px;
+    }
+    .marque svg { width: 42px; height: 42px; color: var(--rose); }
+    .carte h1 { font-size: 22px; }
+    form { display: grid; gap: 16px; margin-top: 18px; }
+    .bouton { width: 100%; padding: 12px; font-size: 15px; }
+    #erreur { color: var(--rouge); font-size: 14px; min-height: 20px; margin: 0; }
+  </style>
 </head>
 <body>
-<header><h1>Validation du catalogue produits</h1></header>
-<form class="boite" id="formulaire">
-  <h2>Connexion</h2>
-  <label for="identifiant">Identifiant</label>
-  <input id="identifiant" autocomplete="username" required>
-  <label for="mdp">Mot de passe</label>
-  <input id="mdp" type="password" autocomplete="current-password" required>
-  <button type="submit">Se connecter</button>
-  <div id="erreur"></div>
-</form>
+<div class="boite">
+  <div class="marque" id="marque">CatalogAI</div>
+
+  <div class="carte">
+    <h1>Connexion</h1>
+    <div class="trait" style="width: 48px; height: 4px; background: var(--rose); border-radius: 2px; margin-top: 10px;"></div>
+    <form id="formulaire">
+      <div class="champ"><label for="identifiant">Identifiant</label>
+        <input id="identifiant" autocomplete="username" required></div>
+      <div class="champ"><label for="mot_de_passe">Mot de passe</label>
+        <input id="mot_de_passe" type="password" autocomplete="current-password" required></div>
+      <p id="erreur" role="alert"></p>
+      <button class="bouton bouton-principal" type="submit">Se connecter</button>
+    </form>
+  </div>
+</div>
+
+<script src="/static/commun.js"></script>
 <script>
-document.getElementById('formulaire').onsubmit = async (e) => {
-  e.preventDefault();
-  const r = await fetch('/connexion', {
-    method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({identifiant: document.getElementById('identifiant').value,
-                          mot_de_passe: document.getElementById('mdp').value})
+  document.getElementById('marque').insertAdjacentHTML('afterbegin', icone('logo'));
+
+  document.getElementById('formulaire').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const erreur = document.getElementById('erreur');
+    erreur.textContent = '';
+    try {
+      const r = await fetch('/connexion', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifiant: document.getElementById('identifiant').value,
+          mot_de_passe: document.getElementById('mot_de_passe').value,
+        }),
+      });
+      if (r.ok) { location.href = '/validation'; return; }
+      erreur.textContent = r.status === 401 || r.status === 403
+        ? 'Identifiant ou mot de passe incorrect.'
+        : 'Connexion impossible pour le moment (la base de données est-elle allumée ?).';
+    } catch (e) {
+      erreur.textContent = 'Le serveur ne répond pas.';
+    }
   });
-  if (r.ok) { location.href = '/validation'; }
-  else { document.getElementById('erreur').textContent = 'Identifiant ou mot de passe incorrect.'; }
-};
 </script>
 </body>
 </html>
