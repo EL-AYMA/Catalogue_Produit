@@ -62,13 +62,25 @@ SQL_FICHES = """
            EXISTS (SELECT 1 FROM journal_cumulatif j
                    WHERE j.produit_sku = p.sku AND j.action = 'controle_effectue') AS deja_controle,
            EXISTS (SELECT 1 FROM propositions pr2 WHERE pr2.sku = p.sku) AS a_proposition
+         , EXISTS (SELECT 1 FROM journal_cumulatif c
+                   WHERE c.produit_sku = p.sku AND c.action = 'controle_effectue') AS ia1_passee
+         , EXISTS (SELECT 1 FROM journal_cumulatif j
+                   WHERE j.produit_sku = p.sku AND j.action = 'anomalie_detectee'
+                     AND COALESCE(j.details->>'source', '') <> 'regle'
+                     AND j.horodatage > COALESCE(
+                         (SELECT c.horodatage FROM journal_cumulatif c
+                          WHERE c.produit_sku = p.sku AND c.action = 'controle_effectue'
+                          ORDER BY c.horodatage DESC OFFSET 1 LIMIT 1),
+                         '-infinity'::timestamptz)) AS anomalie_reelle
     FROM produits p
 """
 
 SQL_STATUT = """
     CASE WHEN proposition_en_attente THEN 'en_attente'
+         WHEN anomalie_reelle THEN 'anomalie'
          WHEN conformite = 100 THEN 'valide'
-         ELSE 'anomalie' END
+         WHEN NOT ia1_passee THEN 'jamais_controle'
+         ELSE 'incomplet' END
 """
 
 
@@ -283,3 +295,10 @@ def historique(debut: str = "", fin: str = "", produit: str = "", action: str = 
     for ligne in lignes:
         del ligne["total"]
     return {"total": total, "evenements": lignes}
+
+
+# ---------------- Adresse racine ----------------
+@router.get("/", include_in_schema=False)
+def accueil():
+    """http://catalogue.locale/ → toujours la page de connexion."""
+    return RedirectResponse("/connexion")

@@ -81,6 +81,8 @@ const STATUTS = {
   valide:     { classe: 'badge-valide',   icone: 'ok',      texte: 'Validé' },
   en_attente: { classe: 'badge-attente',  icone: 'attente', texte: 'En attente' },
   anomalie:   { classe: 'badge-anomalie', icone: 'alerte',  texte: 'Anomalie' },
+  incomplet:       { classe: 'badge-incomplet', icone: 'alerte',  texte: 'Incomplet' },
+  jamais_controle: { classe: 'badge-jamais',    icone: 'attente', texte: 'Jamais contrôlé' },
   refuse:     { classe: 'badge-refuse',   icone: 'refus',   texte: 'Refusé' },
   ia:         { classe: 'badge-ia',       icone: 'robot',   texte: 'IA' },
 };
