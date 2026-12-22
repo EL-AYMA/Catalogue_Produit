@@ -450,3 +450,9 @@ a { color: var(--bleu); }
 /* Statuts ajoutés (fix/statuts) : orange = incomplet, gris = jamais contrôlé */
 .badge-incomplet { background: #FFF1E3; color: #B45309; }
 .badge-jamais    { background: var(--gris-fond); color: var(--gris); }
+
+/* Fiche produit : bloc « Données de la fiche » (fix/fiche-preuves) */
+.preuves th { text-align: left; }
+.preuves td { vertical-align: top; }
+.preuves td:first-child { white-space: nowrap; font-weight: 600; }
+.preuves .verifications span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
