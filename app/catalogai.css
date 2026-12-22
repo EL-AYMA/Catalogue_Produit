@@ -446,3 +446,7 @@ a { color: var(--bleu); }
 
 /* Un élément marqué « hidden » reste toujours caché */
 [hidden] { display: none !important; }
+
+/* Statuts ajoutés (fix/statuts) : orange = incomplet, gris = jamais contrôlé */
+.badge-incomplet { background: #FFF1E3; color: #B45309; }
+.badge-jamais    { background: var(--gris-fond); color: var(--gris); }
